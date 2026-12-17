@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<title>Поток SSE</title>
+<h1>Поток SSE</h1>
+<p id="status">Подключение...</p>
+<ul id="log"></ul>
+
+<script>
+let reconnectCount = 0;
+const source = new EventSource('stream.php');
+
+source.onopen = () => {
+  reconnectCount = 0;
+  document.querySelector('#status').textContent = 'Подключено';
+};
+
+source.addEventListener('notice', e => {
+  const li = document.createElement('li');
+  li.textContent = JSON.parse(e.data).text;
+  document.querySelector('#log').append(li);
+});
+
+source.addEventListener('warning', e => {
+  const li = document.createElement('li');
+  li.textContent = '⚠ ' + JSON.parse(e.data).text;
+  li.style.color = 'orange';
+  document.querySelector('#log').append(li);
+});
+
+source.onerror = () => {
+  reconnectCount++;
+  if (reconnectCount > 3) {
+    source.close();
+    document.querySelector('#status').textContent = 'Соединение закрыто после 3 попыток';
+    return;
+  }
+  document.querySelector('#status').textContent =
+    'Переподключение... попытка ' + reconnectCount;
+};
+</script>
+</html>
