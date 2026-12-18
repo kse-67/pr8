@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<h1>WebSocket-чат</h1>
+<p id="status">Подключение...</p>
+<input id="msg" placeholder="Сообщение (до 200 символов)" maxlength="200">
+<button id="send">Отправить</button>
+<button id="clear">Очистить</button>
+<ul id="log"></ul>
+
+<script>
+let ws;
+let reconnectTimer = null;
+
+function connect() {
+  ws = new WebSocket('ws://127.0.0.1:8080');
+
+  ws.onopen = () => {
+    document.querySelector('#status').textContent = 'Подключено';
+    if (reconnectTimer) {
+      clearTimeout(reconnectTimer);
+      reconnectTimer = null;
+    }
+  };
+
+  ws.onmessage = e => {
+    const li = document.createElement('li');
+    li.textContent = e.data; // безопасно: без innerHTML
+    document.querySelector('#log').append(li);
+  };
+
+  ws.onclose = () => {
+    document.querySelector('#status').textContent = 'Отключено. Переподключение...';
+    reconnectTimer = setTimeout(connect, 2000);
+  };
+
+  ws.onerror = () => {
+    document.querySelector('#status').textContent = 'Ошибка соединения';
+  };
+}
+
+document.querySelector('#send').onclick = () => {
+  const input = document.querySelector('#msg');
+  const text = input.value.trim();
+  if (!text) return;
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    ws.send(text);
+    input.value = '';
+  } else {
+    document.querySelector('#status').textContent = 'Нет соединения';
+  }
+};
+
+document.querySelector('#clear').onclick = () => {
+  document.querySelector('#log').replaceChildren();
+};
+
+connect();
+</script>
+</html>
